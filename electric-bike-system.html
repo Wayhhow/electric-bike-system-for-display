@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>南方科技大学电动车管理系统</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans text-gray-800 min-h-screen">
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="fixed inset-0 bg-gray-50 flex flex-col items-center justify-center z-50">
+        <div class="h-12 w-12 bg-orange-500 rounded-full mb-4 animate-bounce"></div>
+        <p class="text-gray-500 font-medium">系统加载中 / Loading System...</p>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="app.showView('landing')">
+                <div class="bg-orange-600 p-2 rounded-lg">
+                    <i data-lucide="bike" class="text-white w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-gray-900 leading-tight">南方科技大学</h1>
+                    <p class="text-xs text-gray-500">电动车信息录入与管理系统</p>
+                </div>
+            </div>
+            <button id="logout-btn" onclick="app.logout()" class="hidden text-sm text-gray-500 hover:text-orange-600 flex items-center gap-1">
+                <i data-lucide="log-out" class="w-4 h-4"></i> 退出
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+
+        <!-- 1. Landing Page -->
+        <div id="view-landing" class="view-section fade-in flex flex-col items-center justify-center py-12 space-y-8">
+            <div class="text-center space-y-4 max-w-2xl">
+                <h2 class="text-3xl font-extrabold text-gray-900">欢迎使用校园交通服务</h2>
+                <p class="text-gray-500">请选择您的身份登录系统进行电动车登记或管理。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl">
+                <!-- Student Card -->
+                <div onclick="app.showView('student-login')" class="group relative bg-white overflow-hidden rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer border border-transparent hover:border-orange-200">
+                    <div class="absolute top-0 left-0 w-2 h-full bg-orange-500 group-hover:w-full transition-all duration-500 opacity-10"></div>
+                    <div class="p-8 flex flex-col items-center text-center">
+                        <div class="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                            <i data-lucide="user" class="w-10 h-10 text-orange-600"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">我是学生</h3>
+                        <p class="text-gray-500 text-sm">CAS 统一身份认证登录<br/>登记车辆、查看违章、申请注销</p>
+                    </div>
+                </div>
+
+                <!-- Admin Card -->
+                <div onclick="app.showView('admin-login')" class="group relative bg-white overflow-hidden rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer border border-transparent hover:border-blue-200">
+                    <div class="absolute top-0 left-0 w-2 h-full bg-blue-600 group-hover:w-full transition-all duration-500 opacity-10"></div>
+                    <div class="p-8 flex flex-col items-center text-center">
+                        <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                            <i data-lucide="shield" class="w-10 h-10 text-blue-600"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">我是管理员</h3>
+                        <p class="text-gray-500 text-sm">系统后台管理登录<br/>审核信息、车牌下放、违章处理</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 p-4 bg-yellow-50 rounded-lg border border-yellow-200 text-sm text-yellow-800 max-w-2xl flex items-start gap-3">
+                <i data-lucide="alert-triangle" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                <div>
+                    <span class="font-bold">演示模式提示：</span>这是一个完全离线的演示版本。所有数据存储在浏览器本地存储中。学生登录可使用任意学号，管理员默认密码为 "admin"。刷新页面后数据仍然保留。
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Student Login -->
+        <div id="view-student-login" class="view-section hidden fade-in max-w-md mx-auto mt-10">
+            <button onclick="app.showView('landing')" class="mb-4 flex items-center text-sm text-gray-500 hover:text-gray-800">
+                <i data-lucide="arrow-left" class="w-4 h-4 mr-1"></i> 返回
+            </button>
+            <div class="bg-white p-8 rounded-xl shadow-lg border-t-4 border-orange-500">
+                <div class="mb-6 text-center">
+                    <h2 class="text-2xl font-bold text-gray-900">CAS 统一身份认证</h2>
+                    <p class="text-sm text-gray-500 mt-2">Southern University of Science and Technology</p>
+                </div>
+                <form onsubmit="app.handleStudentLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">学号 (Student ID)</label>
+                        <input required type="text" id="login-sid" placeholder="12xxxxx" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">姓名 (Full Name)</label>
+                        <input required type="text" id="login-name" placeholder="张三" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-orange-500 focus:border-orange-500">
+                    </div>
+                    <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 focus:outline-none">
+                        登录 / Login
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. Admin Login -->
+        <div id="view-admin-login" class="view-section hidden fade-in max-w-md mx-auto mt-10">
+            <button onclick="app.showView('landing')" class="mb-4 flex items-center text-sm text-gray-500 hover:text-gray-800">
+                <i data-lucide="arrow-left" class="w-4 h-4 mr-1"></i> 返回
+            </button>
+            <div class="bg-white p-8 rounded-xl shadow-lg border-t-4 border-blue-600">
+                 <div class="mb-6 text-center">
+                  <h2 class="text-2xl font-bold text-gray-900">后台管理系统</h2>
+                  <p class="text-sm text-gray-500 mt-2">仅限保卫处工作人员登录</p>
+                </div>
+                <form onsubmit="app.handleAdminLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">管理员密码</label>
+                        <input required type="password" id="admin-pwd" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <p id="admin-error" class="text-red-500 text-sm hidden">密码错误 (提示: admin)</p>
+                    <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none">
+                        登录后台
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 4. Student Dashboard -->
+        <div id="view-student-dash" class="view-section hidden fade-in space-y-6">
+            <!-- Welcome -->
+            <div class="bg-white rounded-xl shadow-sm p-6 flex justify-between items-center border-l-4 border-orange-500">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">你好, <span id="student-name-display"></span></h2>
+                    <p class="text-gray-500">学号: <span id="student-id-display"></span></p>
+                </div>
+                <button onclick="app.toggleModal('add-vehicle-modal', true)" class="flex items-center gap-2 bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors">
+                    <i data-lucide="plus" class="w-4 h-4"></i> 登记新车辆
+                </button>
+            </div>
+
+            <!-- List -->
+            <div>
+                <h3 class="text-lg font-semibold text-gray-700 mb-4 flex items-center gap-2">
+                    <i data-lucide="bike" class="w-5 h-5"></i> 我的车辆
+                </h3>
+                <div id="student-vehicle-list" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Dynamic Content -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Admin Dashboard -->
+        <div id="view-admin-dash" class="view-section hidden fade-in space-y-6">
+            <!-- Stats -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-gray-800 rounded-lg p-5 text-white shadow-md">
+                    <p class="text-sm opacity-80 mb-1">总车辆</p>
+                    <p class="text-3xl font-bold" id="stat-total">0</p>
+                </div>
+                <div class="bg-green-600 rounded-lg p-5 text-white shadow-md">
+                    <p class="text-sm opacity-80 mb-1">已发牌</p>
+                    <p class="text-3xl font-bold" id="stat-approved">0</p>
+                </div>
+                <div class="bg-yellow-500 rounded-lg p-5 text-white shadow-md">
+                    <p class="text-sm opacity-80 mb-1">待审核</p>
+                    <p class="text-3xl font-bold" id="stat-pending">0</p>
+                </div>
+                <div class="bg-red-500 rounded-lg p-5 text-white shadow-md">
+                    <p class="text-sm opacity-80 mb-1">待注销</p>
+                    <p class="text-3xl font-bold" id="stat-deregister">0</p>
+                </div>
+            </div>
+
+            <!-- Tabs Container -->
+            <div class="bg-white shadow rounded-lg overflow-hidden">
+                <div class="border-b border-gray-200">
+                    <nav class="flex -mb-px">
+                        <button onclick="app.switchAdminTab('pending')" id="tab-btn-pending" class="admin-tab-btn w-1/4 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center gap-2 border-blue-500 text-blue-600">
+                            新车审核 <span id="badge-pending" class="bg-red-100 text-red-600 py-0.5 px-2 rounded-full text-xs hidden">0</span>
+                        </button>
+                        <button onclick="app.switchAdminTab('ticket')" id="tab-btn-ticket" class="admin-tab-btn w-1/4 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center gap-2 border-transparent text-gray-500 hover:text-gray-700">
+                            快速执法/罚单
+                        </button>
+                        <button onclick="app.switchAdminTab('deregister')" id="tab-btn-deregister" class="admin-tab-btn w-1/4 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center gap-2 border-transparent text-gray-500 hover:text-gray-700">
+                            注销申请 <span id="badge-deregister" class="bg-red-100 text-red-600 py-0.5 px-2 rounded-full text-xs hidden">0</span>
+                        </button>
+                        <button onclick="app.switchAdminTab('all')" id="tab-btn-all" class="admin-tab-btn w-1/4 py-4 px-1 text-center border-b-2 font-medium text-sm flex items-center justify-center gap-2 border-transparent text-gray-500 hover:text-gray-700">
+                            所有车辆
+                        </button>
+                    </nav>
+                </div>
+
+                <div class="p-6">
+                    <!-- Tab Content: Pending -->
+                    <div id="tab-content-pending" class="admin-tab-content block">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">申请人</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">车架号</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">电话</th>
+                                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-pending-body" class="bg-white divide-y divide-gray-200">
+                                    <!-- Rows -->
+                                </tbody>
+                            </table>
+                            <div id="pending-empty" class="text-center text-gray-500 py-10 hidden">暂无待审核车辆</div>
+                        </div>
+                    </div>
+
+                    <!-- Tab Content: Ticket -->
+                    <div id="tab-content-ticket" class="admin-tab-content hidden">
+                         <div class="max-w-2xl mx-auto">
+                            <div class="bg-gray-50 p-6 rounded-lg mb-6 border border-gray-200">
+                                <h4 class="text-lg font-bold text-gray-900 mb-4">快速查询 / 执法</h4>
+                                <form onsubmit="app.handleTicketSearch(event)" class="flex gap-4">
+                                    <div class="flex-1 relative">
+                                        <span class="absolute left-3 top-2 text-gray-500 font-mono font-bold text-lg">NK</span>
+                                        <input type="text" id="ticket-search-input" maxlength="5" placeholder="请输入5位车牌数字" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg font-mono text-lg focus:ring-blue-500 focus:border-blue-500">
+                                    </div>
+                                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 font-medium">查找</button>
+                                </form>
+                            </div>
+                            
+                            <!-- Ticket Target Display -->
+                            <div id="ticket-target-card" class="hidden bg-white border-2 border-red-100 rounded-lg p-6 shadow-sm">
+                                <div class="flex justify-between items-start border-b border-gray-100 pb-4 mb-4">
+                                    <div>
+                                        <h3 id="ticket-plate" class="text-2xl font-bold font-mono text-gray-900"></h3>
+                                        <p id="ticket-owner" class="text-gray-500"></p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-sm text-gray-500">当前扣分</p>
+                                        <p id="ticket-points" class="text-2xl font-bold text-red-600"></p>
+                                    </div>
+                                </div>
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">违规原因</label>
+                                        <select id="ticket-reason" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm p-2 bg-white border">
+                                            <option value="">请选择...</option>
+                                            <option value="违规停放">违规停放 (No Parking Zone)</option>
+                                            <option value="超速行驶">超速行驶 (Over Speed)</option>
+                                            <option value="载人违规">违规载人 (Illegal Passenger)</option>
+                                            <option value="未戴头盔">未戴头盔 (No Helmet)</option>
+                                            <option value="其他">其他</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700">扣分分值</label>
+                                        <div class="flex gap-4 mt-2" id="ticket-points-btns">
+                                            <!-- Buttons generated by JS -->
+                                        </div>
+                                    </div>
+                                    <button onclick="app.submitTicket()" class="w-full bg-red-600 text-white py-3 rounded-lg font-bold hover:bg-red-700 mt-4">
+                                        确认开具罚单
+                                    </button>
+                                </div>
+                            </div>
+                         </div>
+                    </div>
+
+                    <!-- Tab Content: Deregister -->
+                    <div id="tab-content-deregister" class="admin-tab-content hidden">
+                         <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">车牌/车主</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                </tr>
+                                </thead>
+                                <tbody id="table-deregister-body" class="bg-white divide-y divide-gray-200"></tbody>
+                            </table>
+                            <div id="deregister-empty" class="text-center text-gray-500 py-10 hidden">暂无注销申请</div>
+                        </div>
+                    </div>
+
+                    <!-- Tab Content: All -->
+                    <div id="tab-content-all" class="admin-tab-content hidden">
+                         <div class="mb-4">
+                            <input type="text" id="all-search-input" onkeyup="app.renderAllVehicles()" class="block w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="搜索车牌、姓名或学号">
+                        </div>
+                        <div class="overflow-x-auto border rounded-lg">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">车牌</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">车主信息</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">扣分</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-all-body" class="bg-white divide-y divide-gray-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal: Add Vehicle -->
+    <div id="add-vehicle-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-lg w-full p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">车辆信息录入</h3>
+                <button onclick="app.toggleModal('add-vehicle-modal', false)"><i data-lucide="x-circle" class="w-6 h-6 text-gray-400"></i></button>
+            </div>
+            <form onsubmit="app.handleAddVehicle(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">车主姓名</label>
+                    <input type="text" id="add-owner-name" disabled class="mt-1 block w-full bg-gray-100 px-3 py-2 border rounded-md">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">联系电话</label>
+                    <input required type="tel" id="add-phone" placeholder="13800000000" class="mt-1 block w-full px-3 py-2 border rounded-md">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">车架号 (VIN)</label>
+                    <input required type="text" id="add-vin" placeholder="输入电动车钢印号" class="mt-1 block w-full px-3 py-2 border rounded-md">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">车辆照片 (侧面全身照)</label>
+                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50">
+                        <i data-lucide="camera" class="w-8 h-8 text-gray-400 mb-2"></i>
+                        <p class="text-sm text-gray-500">点击模拟上传照片 (Demo)</p>
+                    </div>
+                </div>
+                <div class="pt-4">
+                    <button type="submit" class="w-full bg-orange-600 text-white py-2 rounded-lg font-medium hover:bg-orange-700">
+                        提交审核
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal: Confirm Deregister -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-sm w-full p-6 text-center">
+            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+                <i data-lucide="alert-triangle" class="h-6 w-6 text-red-600"></i>
+            </div>
+            <h3 class="text-lg leading-6 font-medium text-gray-900 mb-2">确认注销?</h3>
+            <p class="text-sm text-gray-500 mb-6">确定要申请注销这辆电动车吗？此操作提交后需要管理员审核。</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="app.toggleModal('confirm-modal', false)" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium">
+                    取消
+                </button>
+                <button onclick="app.executeDeregister()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium">
+                    确认申请
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主应用逻辑 -->
+    <script>
+        // 模拟数据库 - 使用localStorage持久化
+        class MockDatabase {
+            constructor() {
+                this.collectionName = 'sustech_vehicles_demo';
+                this.data = this.loadFromStorage();
+            }
+
+            loadFromStorage() {
+                try {
+                    const saved = localStorage.getItem(this.collectionName);
+                    return saved ? JSON.parse(saved) : [];
+                } catch (e) {
+                    console.warn('加载本地存储失败:', e);
+                    return [];
+                }
+            }
+
+            saveToStorage() {
+                try {
+                    localStorage.setItem(this.collectionName, JSON.stringify(this.data));
+                } catch (e) {
+                    console.warn('保存本地存储失败:', e);
+                }
+            }
+
+            // 模拟addDoc
+            async addDoc(record) {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        const newRecord = {
+                            id: 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                            ...record,
+                            createdAt: new Date().toISOString()
+                        };
+                        this.data.push(newRecord);
+                        this.saveToStorage();
+                        resolve({ id: newRecord.id });
+                    }, 300);
+                });
+            }
+
+            // 模拟updateDoc
+            async updateDoc(id, updates) {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const index = this.data.findIndex(item => item.id === id);
+                        if (index !== -1) {
+                            this.data[index] = { ...this.data[index], ...updates };
+                            this.saveToStorage();
+                            resolve();
+                        } else {
+                            reject(new Error('记录不存在'));
+                        }
+                    }, 300);
+                });
+            }
+
+            // 模拟onSnapshot
+            onSnapshot(callback) {
+                callback(this.data);
+                return () => {};
+            }
+
+            // 获取所有数据
+            getAll() {
+                return this.data;
+            }
+        }
+
+        // 全局状态
+        window.appState = {
+            user: { uid: 'demo_user' },
+            vehicles: [],
+            student: { name: '', id: '' },
+            isAdmin: false,
+            ticketTarget: null,
+            ticketPoints: 3,
+            deregisterTargetId: null
+        };
+
+        // 数据库实例
+        const db = new MockDatabase();
+
+        // --- 核心应用逻辑 ---
+        const app = {
+            init: async () => {
+                try {
+                    window.appState.vehicles = db.getAll();
+                    db.onSnapshot((data) => {
+                        window.appState.vehicles = data;
+                        app.refreshUI();
+                    });
+                    
+                    if (typeof lucide !== 'undefined') {
+                        lucide.createIcons();
+                    }
+                    
+                    app.renderTicketPointBtns();
+                    
+                    setTimeout(() => {
+                        document.getElementById('loading-screen').classList.add('hidden');
+                    }, 500);
+                    
+                } catch (error) {
+                    console.error('初始化失败:', error);
+                    document.getElementById('loading-screen').innerHTML = 
+                        '<p class="text-red-500">系统初始化失败，请刷新页面重试</p>';
+                }
+            },
+
+            refreshUI: () => {
+                if (!document.getElementById('view-student-dash').classList.contains('hidden')) {
+                    app.renderStudentDash();
+                }
+                if (!document.getElementById('view-admin-dash').classList.contains('hidden')) {
+                    app.renderAdminDash();
+                }
+            },
+
+            showView: (viewName) => {
+                document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+                document.getElementById(`view-${viewName}`).classList.remove('hidden');
+                
+                const logoutBtn = document.getElementById('logout-btn');
+                if (viewName === 'landing') {
+                    logoutBtn.classList.add('hidden');
+                    window.appState.student = { name: '', id: '' };
+                    window.appState.isAdmin = false;
+                } else {
+                    logoutBtn.classList.remove('hidden');
+                }
+            },
+
+            logout: () => {
+                app.showView('landing');
+            },
+
+            handleStudentLogin: (e) => {
+                e.preventDefault();
+                const sid = document.getElementById('login-sid').value.trim();
+                const name = document.getElementById('login-name').value.trim();
+                
+                if (sid && name) {
+                    window.appState.student = { id: sid, name: name };
+                    document.getElementById('student-name-display').textContent = name;
+                    document.getElementById('student-id-display').textContent = sid;
+                    document.getElementById('add-owner-name').value = name;
+                    app.renderStudentDash();
+                    app.showView('student-dash');
+                }
+            },
+
+            renderStudentDash: () => {
+                const listEl = document.getElementById('student-vehicle-list');
+                const myVehicles = window.appState.vehicles.filter(v => 
+                    v.studentId === window.appState.student.id && 
+                    v.status !== 'deregistered'
+                );
+                
+                if (myVehicles.length === 0) {
+                    listEl.innerHTML = `<div class="col-span-1 md:col-span-2 bg-white rounded-xl shadow-sm p-12 text-center text-gray-500">您名下暂无已登记的电动车。</div>`;
+                    return;
+                }
+
+                listEl.innerHTML = myVehicles.map(v => `
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
+                        <div class="h-32 bg-gray-200 flex items-center justify-center relative">
+                            <i data-lucide="bike" class="w-12 h-12 text-gray-400"></i>
+                            <div class="absolute top-3 right-3">${app.getStatusBadge(v.status)}</div>
+                        </div>
+                        <div class="p-5">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <p class="text-xs text-gray-500 uppercase tracking-wide">校内车牌</p>
+                                    <h4 class="text-2xl font-mono font-bold text-gray-900">${v.plateNumber || '---'}</h4>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-xs text-gray-500">累计扣分</p>
+                                    <p class="text-xl font-bold ${v.points > 6 ? 'text-red-600' : 'text-green-600'}">${v.points || 0}</p>
+                                </div>
+                            </div>
+                            <div class="text-sm text-gray-600 mb-4 space-y-1">
+                                <p>车架号: <span class="font-mono">${v.vin}</span></p>
+                            </div>
+                            ${v.tickets && v.tickets.length > 0 ? `
+                                <div class="mb-4 bg-red-50 p-3 rounded-lg text-xs">
+                                    <p class="font-bold text-red-800 mb-1">违规记录:</p>
+                                    <ul class="list-disc pl-4 space-y-1 text-red-700">
+                                        ${v.tickets.map(t => `<li>${t.date} - ${t.reason} (-${t.points})</li>`).join('')}
+                                    </ul>
+                                </div>
+                            ` : ''}
+                            ${v.status === 'approved' ? `
+                                <button onclick="app.requestDeregister('${v.id}')" class="w-full py-2 border border-gray-300 rounded-md text-sm text-gray-600 hover:bg-gray-50 flex items-center justify-center gap-2">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i> 申请注销车辆
+                                </button>
+                            ` : ''}
+                             ${v.status === 'deregister_pending' ? `
+                                <div class="w-full py-2 bg-gray-50 rounded-md text-sm text-center text-gray-500 italic">注销申请审核中...</div>
+                             ` : ''}
+                        </div>
+                    </div>
+                `).join('');
+                
+                if (typeof lucide !== 'undefined') {
+                    lucide.createIcons();
+                }
+            },
+
+            getStatusBadge: (status) => {
+                const badges = {
+                    'pending': '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">审核中</span>',
+                    'approved': '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">正常</span>',
+                    'rejected': '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">已驳回</span>',
+                    'deregister_pending': '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-orange-100 text-orange-800">注销审核中</span>',
+                    'deregistered': '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">已注销</span>'
+                };
+                return badges[status] || '';
+            },
+
+            toggleModal: (modalId, show) => {
+                const el = document.getElementById(modalId);
+                if (show) {
+                    el.classList.remove('hidden');
+                    if (typeof lucide !== 'undefined') {
+                        setTimeout(() => lucide.createIcons(), 10);
+                    }
+                } else {
+                    el.classList.add('hidden');
+                }
+            },
+
+            handleAddVehicle: async (e) => {
+                e.preventDefault();
+                
+                const btn = e.target.querySelector('button[type="submit"]');
+                const originalText = btn.textContent;
+                btn.textContent = '提交中...';
+                btn.disabled = true;
+
+                try {
+                    await db.addDoc({
+                        studentId: window.appState.student.id,
+                        ownerName: window.appState.student.name,
+                        phone: document.getElementById('add-phone').value.trim(),
+                        vin: document.getElementById('add-vin').value.trim(),
+                        status: 'pending',
+                        points: 0,
+                        tickets: [],
+                        plateNumber: '',
+                        photoUrl: 'mock_url'
+                    });
+                    
+                    document.getElementById('add-phone').value = '';
+                    document.getElementById('add-vin').value = '';
+                    app.toggleModal('add-vehicle-modal', false);
+                    
+                } catch (err) {
+                    console.error("提交失败:", err);
+                    alert("提交失败，请重试。\n错误信息: " + err.message);
+                } finally {
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                }
+            },
+
+            requestDeregister: (id) => {
+                window.appState.deregisterTargetId = id;
+                app.toggleModal('confirm-modal', true);
+            },
+            
+            executeDeregister: async () => {
+                const id = window.appState.deregisterTargetId;
+                if (!id) return;
+                
+                const btn = document.querySelector('#confirm-modal button:last-child');
+                const originalText = btn.textContent;
+                btn.textContent = '处理中...';
+                btn.disabled = true;
+
+                try {
+                    await db.updateDoc(id, { status: 'deregister_pending' });
+                    app.toggleModal('confirm-modal', false);
+                } catch (e) {
+                    console.error("注销申请失败:", e);
+                    alert("注销申请失败，请重试。");
+                } finally {
+                    window.appState.deregisterTargetId = null;
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                }
+            },
+
+            handleAdminLogin: (e) => {
+                e.preventDefault();
+                const pwd = document.getElementById('admin-pwd').value;
+                if (pwd === 'admin') {
+                    window.appState.isAdmin = true;
+                    app.renderAdminDash();
+                    app.showView('admin-dash');
+                    document.getElementById('admin-error').classList.add('hidden');
+                    document.getElementById('admin-pwd').value = '';
+                } else {
+                    document.getElementById('admin-error').classList.remove('hidden');
+                }
+            },
+
+            switchAdminTab: (tabName) => {
+                document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.add('hidden'));
+                document.getElementById(`tab-content-${tabName}`).classList.remove('hidden');
+                
+                document.querySelectorAll('.admin-tab-btn').forEach(el => {
+                    el.classList.remove('border-blue-500', 'text-blue-600');
+                    el.classList.add('border-transparent', 'text-gray-500');
+                });
+                const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+                activeBtn.classList.remove('border-transparent', 'text-gray-500');
+                activeBtn.classList.add('border-blue-500', 'text-blue-600');
+            },
+
+            renderAdminDash: () => {
+                const vehicles = window.appState.vehicles;
+                const pending = vehicles.filter(v => v.status === 'pending');
+                const deregister = vehicles.filter(v => v.status === 'deregister_pending');
+                const approved = vehicles.filter(v => v.status === 'approved');
+
+                document.getElementById('stat-total').textContent = vehicles.length;
+                document.getElementById('stat-approved').textContent = approved.length;
+                document.getElementById('stat-pending').textContent = pending.length;
+                document.getElementById('stat-deregister').textContent = deregister.length;
+
+                const pBadge = document.getElementById('badge-pending');
+                const dBadge = document.getElementById('badge-deregister');
+                
+                if (pending.length > 0) {
+                    pBadge.textContent = pending.length;
+                    pBadge.classList.remove('hidden');
+                } else {
+                    pBadge.classList.add('hidden');
+                }
+                
+                if (deregister.length > 0) {
+                    dBadge.textContent = deregister.length;
+                    dBadge.classList.remove('hidden');
+                } else {
+                    dBadge.classList.add('hidden');
+                }
+
+                app.renderPendingTable(pending);
+                app.renderDeregisterTable(deregister);
+                app.renderAllVehicles();
+            },
+
+            renderPendingTable: (list) => {
+                const tbody = document.getElementById('table-pending-body');
+                const empty = document.getElementById('pending-empty');
+                if (list.length === 0) {
+                    tbody.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    return;
+                }
+                empty.classList.add('hidden');
+                tbody.innerHTML = list.map(v => `
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap"><div class="text-sm font-medium text-gray-900">${v.ownerName}</div><div class="text-sm text-gray-500">${v.studentId}</div></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${v.vin}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${v.phone}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                            <button onclick="app.approveVehicle('${v.id}')" class="text-green-600 hover:text-green-900 bg-green-50 px-3 py-1 rounded">通过并上牌</button>
+                            <button onclick="app.rejectVehicle('${v.id}')" class="text-red-600 hover:text-red-900 bg-red-50 px-3 py-1 rounded">驳回</button>
+                        </td>
+                    </tr>
+                `).join('');
+            },
+
+            renderDeregisterTable: (list) => {
+                const tbody = document.getElementById('table-deregister-body');
+                const empty = document.getElementById('deregister-empty');
+                if (list.length === 0) {
+                    tbody.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    return;
+                }
+                empty.classList.add('hidden');
+                tbody.innerHTML = list.map(v => `
+                    <tr>
+                         <td class="px-6 py-4 whitespace-nowrap"><div class="text-sm font-bold text-gray-900">${v.plateNumber}</div><div class="text-sm text-gray-500">${v.ownerName}</div></td>
+                         <td class="px-6 py-4 whitespace-nowrap text-sm text-orange-600 font-medium">申请注销</td>
+                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <button onclick="app.confirmDeregister('${v.id}')" class="text-white bg-red-600 hover:bg-red-700 px-4 py-2 rounded text-xs">确认注销</button>
+                         </td>
+                    </tr>
+                `).join('');
+            },
+
+            renderAllVehicles: () => {
+                const filter = document.getElementById('all-search-input').value.toLowerCase();
+                const list = window.appState.vehicles.filter(v => 
+                    (v.plateNumber && v.plateNumber.toLowerCase().includes(filter)) ||
+                    (v.ownerName && v.ownerName.includes(filter)) ||
+                    (v.studentId && v.studentId.includes(filter))
+                );
+                
+                const tbody = document.getElementById('table-all-body');
+                tbody.innerHTML = list.map(v => `
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap font-mono font-bold text-gray-900">${v.plateNumber || '-'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${v.ownerName} (${v.studentId})</td>
+                        <td class="px-6 py-4 whitespace-nowrap">${app.getStatusBadge(v.status)}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${v.points || 0}</td>
+                    </tr>
+                `).join('');
+            },
+
+            approveVehicle: async (id) => {
+                const plate = `NK${Math.floor(10000 + Math.random() * 90000)}`;
+                try {
+                    await db.updateDoc(id, { status: 'approved', plateNumber: plate });
+                } catch (e) {
+                    console.error("审批失败:", e);
+                    alert("审批失败，请重试。");
+                }
+            },
+
+            rejectVehicle: async (id) => {
+                try {
+                    await db.updateDoc(id, { status: 'rejected' });
+                } catch (e) {
+                    console.error("驳回失败:", e);
+                    alert("驳回失败，请重试。");
+                }
+            },
+
+            confirmDeregister: async (id) => {
+                try {
+                    await db.updateDoc(id, { status: 'deregistered' });
+                } catch (e) {
+                    console.error("注销失败:", e);
+                    alert("注销失败，请重试。");
+                }
+            },
+
+            handleTicketSearch: (e) => {
+                e.preventDefault();
+                const code = document.getElementById('ticket-search-input').value.trim();
+                if (!code || code.length !== 5) {
+                    alert('请输入完整的5位车牌数字');
+                    return;
+                }
+                
+                const fullPlate = `NK${code}`;
+                const target = window.appState.vehicles.find(v => 
+                    v.plateNumber === fullPlate && v.status === 'approved'
+                );
+                
+                const card = document.getElementById('ticket-target-card');
+                if (target) {
+                    window.appState.ticketTarget = target;
+                    document.getElementById('ticket-plate').textContent = target.plateNumber;
+                    document.getElementById('ticket-owner').textContent = `${target.ownerName} / ${target.studentId}`;
+                    document.getElementById('ticket-points').textContent = target.points || 0;
+                    card.classList.remove('hidden');
+                } else {
+                    window.appState.ticketTarget = null;
+                    card.classList.add('hidden');
+                    alert('未找到对应活跃车辆，请检查车牌号码');
+                }
+            },
+
+            renderTicketPointBtns: () => {
+                const pts = [1, 2, 3, 6, 12];
+                document.getElementById('ticket-points-btns').innerHTML = pts.map(p => `
+                    <button type="button" onclick="app.setTicketPoints(${p}, this)" class="point-btn flex-1 py-2 rounded-md font-bold text-sm border border-gray-300 hover:bg-gray-50 bg-white text-gray-600">
+                        ${p}分
+                    </button>
+                `).join('');
+                setTimeout(() => {
+                    const defaultBtn = document.querySelectorAll('.point-btn')[2];
+                    if (defaultBtn) {
+                        app.setTicketPoints(3, defaultBtn);
+                    }
+                }, 100);
+            },
+
+            setTicketPoints: (p, btn) => {
+                window.appState.ticketPoints = p;
+                document.querySelectorAll('.point-btn').forEach(el => {
+                    el.classList.remove('bg-red-600', 'text-white', 'border-red-600');
+                    el.classList.add('bg-white', 'text-gray-600', 'border-gray-300');
+                });
+                if (btn) {
+                    btn.classList.remove('bg-white', 'text-gray-600', 'border-gray-300');
+                    btn.classList.add('bg-red-600', 'text-white', 'border-red-600');
+                }
+            },
+
+            submitTicket: async () => {
+                const target = window.appState.ticketTarget;
+                const reason = document.getElementById('ticket-reason').value;
+                
+                if (!target) {
+                    alert('请先查找车辆');
+                    return;
+                }
+                
+                if (!reason) {
+                    alert('请选择违规原因');
+                    return;
+                }
+
+                const pts = window.appState.ticketPoints;
+                const newTicket = {
+                    date: new Date().toLocaleDateString('zh-CN'),
+                    reason: reason,
+                    points: pts
+                };
+                
+                try {
+                    await db.updateDoc(target.id, {
+                        points: (target.points || 0) + pts,
+                        tickets: [...(target.tickets || []), newTicket]
+                    });
+
+                    document.getElementById('ticket-target-card').classList.add('hidden');
+                    document.getElementById('ticket-search-input').value = '';
+                    document.getElementById('ticket-reason').value = '';
+                    window.appState.ticketTarget = null;
+                    
+                    alert('罚单已开具成功');
+                } catch (e) {
+                    console.error('开具罚单失败:', e);
+                    alert('开具罚单失败，请重试。');
+                }
+            }
+        };
+
+        window.app = app;
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
